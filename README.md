@@ -4,12 +4,18 @@ An interactive, zero-dependency, single-file offline web simulator that compares
 
 Built by **Group No. 7 (Section CSE-1, B.Tech CSE, Semester V — Odd Semester 2026–2027)** at **Uttaranchal Institute of Technology (UIT), Uttaranchal University, Dehradun** under the guidance of **Prof. Sumedha Bhardwaj** (Submitted: **01 December 2026**).
 
+
+### Live Working Model  : https://rajwant-raj.github.io/COA_Project/
+
+
 ## Simulator Screenshots
 
 ### Live Working Model — Array Sum (`OUT = A + B + C + D = 18`, RISC Faster 1.73×)
+[./simulator_arraysum.png]
 
 
 ### Recorded Scenario Comparison — Memory Multiply (`OUT = A × B = 24`)
+[./simulator_scenarios.png]
 
 
 ## Key Features
