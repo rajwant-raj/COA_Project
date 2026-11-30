@@ -4,6 +4,14 @@ An interactive, zero-dependency, single-file offline web simulator that compares
 
 Built by **Group No. 7 (Section CSE-1, B.Tech CSE, Semester V — Odd Semester 2026–2027)** at **Uttaranchal Institute of Technology (UIT), Uttaranchal University, Dehradun** under the guidance of **Prof. Sumedha Bhardwaj** (Submitted: **01 December 2026**).
 
+## Simulator Screenshots
+
+### Live Working Model — Array Sum (`OUT = A + B + C + D = 18`, RISC Faster 1.73×)
+
+
+### Recorded Scenario Comparison — Memory Multiply (`OUT = A × B = 24`)
+
+
 ## Key Features
 
 * **Dual-ISA Cycle-by-Cycle Execution:** Simulates identical arithmetic workloads concurrently on both a fixed-width 4-byte Load-Store RISC core (`IF`, `ID`, `EX`, `MEM`, `WB`) and a variable-length (5–6 byte) microcoded CISC core (`F`, `D`, `EA`, `RD`, `EX1/EX2`, `WR`).
@@ -18,7 +26,7 @@ Built by **Group No. 7 (Section CSE-1, B.Tech CSE, Semester V — Odd Semester 2
 
 ## Quick Start
 
-1. Download or clone the repository containing `Group7_RISC_vs_CISC Architecture_Comparison _Simulator.html`.
+1. Download or clone the repository containing `index.html` (or `Group7_RISC_vs_CISC Architecture_Comparison _Simulator.html`).
 
 2. Double-click the HTML file (or open it directly in Chrome, Edge, Firefox, or Safari).
 
@@ -64,13 +72,15 @@ All outputs below are verified directly against `Group7_RISC_vs_CISC Architectur
 
 ## Repository Contents
 
-* `Group7_RISC_vs_CISC Architecture_Comparison _Simulator.html` — Standalone offline working simulator.
+* `index.html` (renamed from `Group7_RISC_vs_CISC Architecture_Comparison _Simulator.html` for GitHub Pages) — Standalone offline working simulator.
+
+* `simulator_arraysum.png` & `simulator_scenarios.png` — High-resolution simulator screenshots embedded in this README.
 
 * `RISC_vs_CISC_Performance_Simulator_Report_Group7.pdf` — 20-page formal COA project report (ready for print/submission).
 
 * `RISC_vs_CISC_Performance_Simulator_Report_Group7.docx` — Editable Microsoft Word version of the project report.
 
-* `README.md` — Project overview, verified benchmark results, and usage guide.
+* `README.md` — Project overview, screenshots, verified benchmark results, and usage guide.
 
 ## Project Team — Group No. 7 (CSE-1)
 
