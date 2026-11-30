@@ -1,0 +1,1134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RISC vs CISC Architecture Performance Comparison Simulator | COA Group 7</title>
+<style>
+:root{
+  color-scheme:light;
+  --paper:#edf2f5;
+  --ink:#162d3d;
+  --muted:#4b6472;
+  --teal:#6b21a8;
+  --mint:#f3e8ff;
+  --rule:#cfdde4;
+  --orange:#a73e17;
+  --cream:#fff0dd;
+  --blue:#27577a;
+  --ice:#edf4f8;
+  --stall:#fde8e1;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.47 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:1240px;margin:auto;padding:28px 23px 40px}
+.brand{font-size:12px;font-weight:800;letter-spacing:.11em;color:var(--teal);margin:0 0 3px;text-transform:uppercase}
+h1{font-size:clamp(26px,4.2vw,40px);letter-spacing:-.04em;line-height:1.13;margin:0 0 5px}
+h2{font-size:17px;line-height:1.25;margin:0 0 10px}
+h3{font-size:14px;line-height:1.25;margin:0 0 6px;color:var(--blue)}
+p{margin:0}
+.muted{color:var(--muted);font-size:13px}
+header{margin-bottom:17px}
+.subtitle{color:var(--muted)}
+.card{min-width:0;background:white;border:1px solid var(--rule);border-radius:12px;padding:15px;margin-bottom:12px}
+.field-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.config-grid{display:grid;grid-template-columns:1.8fr 0.75fr 0.75fr 1.4fr;gap:10px;margin-top:10px}
+label{font-weight:700;font-size:13.5px;display:block}
+input,select{color:var(--ink);background:white;border:1px solid #9fb5c0;border-radius:6px;font:inherit;padding:7px 9px}
+input[type="number"],select.full{display:block;width:100%;margin-top:4px;font:15px ui-monospace,SFMono-Regular,Menlo,monospace}
+select.full{font-family:inherit;font-size:14px}
+button{color:var(--ink);background:white;border:1px solid #a9bdc8;border-radius:6px;font:inherit;font-weight:680;padding:7px 11px;cursor:pointer;transition:box-shadow .12s,background .12s}
+button.primary{background:var(--teal);color:white;border-color:var(--teal)}
+button.tab{font-size:13px;padding:5px 10px}
+button.tab.active{background:var(--blue);color:white;border-color:var(--blue)}
+button:hover:not(:disabled){box-shadow:0 0 0 1px var(--blue)}
+button:disabled{opacity:.48;cursor:default}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.toolbar{margin-top:12px}
+.examples{margin-top:10px;padding-top:10px;border-top:1px solid #e6eff3}
+.message{margin-top:9px;color:var(--orange);font-weight:650;font-size:13.5px}
+.message:empty{display:none}
+
+.metrics{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.metric{padding:10px 12px;background:var(--ice);border-radius:7px;min-width:0;overflow-wrap:anywhere;border:1px solid #dce8ef}
+.metric b{display:block;font-size:16px;margin-bottom:2px}
+.metric small{display:block;color:var(--muted);margin-bottom:3px;font-size:12px}
+.metric .sub{font-size:12px;color:var(--muted);font-family:ui-monospace,monospace}
+.metric.risc-win{background:var(--mint);border-color:#c4b5fd}
+.metric.cisc-win{background:var(--cream);border-color:#e6b98a}
+
+.strip-block{margin:10px 0}
+.strip-label{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.tape{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}
+.tile{min-width:36px;text-align:center;border:1px solid var(--rule);border-radius:4px;padding:3px 5px;font:12.5px ui-monospace,monospace;background:white;color:var(--muted)}
+.tile.read{background:var(--ice);color:var(--ink)}
+.tile.hit{background:var(--mint);border-color:#c4b5fd;color:var(--teal);font-weight:700}
+.tile.stall{background:var(--stall);border-color:#e09a82;color:var(--orange);font-weight:700}
+.tile.last{outline:2px solid var(--orange);outline-offset:1px;color:var(--ink);font-weight:750}
+.tile.idle{background:#f7fafc;color:#93a8b5}
+.detail{font-weight:670;margin:10px 0 4px;line-height:1.45}
+
+.cross-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.graph svg{width:100%;height:auto;display:block}
+.stage-box{fill:#eef6ff;stroke:#365570;stroke-width:2;transition:fill .15s,stroke .15s}
+.stage-box.live{fill:#fff0dd;stroke:#b64820;stroke-width:3}
+.stage-box.done{fill:#f3e8ff;stroke:#6b21a8;stroke-width:2.2}
+.stage-box.stall-box{fill:#fde8e1;stroke:#a73e17;stroke-width:3}
+.bus-line{stroke:#7c97a8;stroke-width:2.2;fill:none}
+.bus-line.live{stroke:#b64820;stroke-width:3.4}
+.formula-bar{margin-top:8px;padding:9px 11px;background:var(--ice);border-radius:6px;font:13px ui-monospace,monospace;overflow-wrap:anywhere;color:var(--ink)}
+
+.table-wrap{max-height:295px;overflow:auto;border:1px solid #e5eef2;border-radius:6px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{background:#e3eef3;position:sticky;top:0;z-index:1;white-space:nowrap}
+td.mono{font-family:ui-monospace,monospace;font-size:12.5px}
+tr.active{background:#eaf4f7;font-weight:700}
+tr.match td{color:var(--teal);font-weight:680}
+td.chosen{background:#ffe7c9;color:#7d3011;font-weight:750}
+.table-note{margin-top:6px}
+
+.state-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.state-box{background:#f7fafc;border:1px solid var(--rule);border-radius:8px;padding:9px 11px}
+.kv-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.kv{background:white;border:1px solid var(--rule);border-radius:5px;padding:3px 7px;font:12.5px ui-monospace,monospace}
+.kv.updated{background:var(--mint);border-color:#c4b5fd;color:var(--teal);font-weight:700}
+
+.bar-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:6px}
+.bar-card{background:#f7fafc;border:1px solid var(--rule);border-radius:8px;padding:10px 12px}
+.bar-row{display:grid;grid-template-columns:46px 1fr 78px;align-items:center;gap:8px;margin-top:6px;font-size:12.5px}
+.bar-track{height:14px;background:#dce7ee;border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width .25s ease}
+.bar-fill.risc{background:var(--teal)}
+.bar-fill.cisc{background:var(--orange)}
+.bar-val{font-family:ui-monospace,monospace;text-align:right;font-weight:700}
+
+.card-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.card-head h2{margin:0}
+.pill{display:inline-block;padding:2px 7px;border-radius:99px;font-size:11.5px;font-weight:700}
+.pill.risc{background:var(--mint);color:var(--teal)}
+.pill.cisc{background:var(--cream);color:var(--orange)}
+
+[hidden]{display:none!important}
+summary{cursor:pointer;font-weight:700}
+details .details-body{margin-top:10px}
+
+@media(max-width:860px){
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .config-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cross-grid,.bar-grid,.state-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){
+  main{padding:16px 10px}
+  .field-grid,.config-grid,.metrics{grid-template-columns:minmax(0,1fr)}
+  .card{padding:12px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="brand">COMPUTER ORGANIZATION AND ARCHITECTURE / CSE-1 · GROUP 7</p>
+  <h1>RISC vs CISC Architecture Performance Comparison</h1>
+  <p class="subtitle">Step cycle-by-cycle through a 5-stage Load-Store RISC pipeline and a variable-length microcoded CISC processor executing identical workloads.</p>
+</header>
+
+<form class="card" id="controls">
+  <div class="field-grid">
+    <label>Memory A<input type="number" id="valA" value="6" min="-999" max="999"></label>
+    <label>Memory B<input type="number" id="valB" value="4" min="-999" max="999"></label>
+    <label>Memory C<input type="number" id="valC" value="5" min="-999" max="999"></label>
+    <label>Memory D<input type="number" id="valD" value="3" min="-999" max="999"></label>
+  </div>
+  <div class="config-grid">
+    <label>Workload Program
+      <select id="examples" class="full">
+        <option value="mem_mul">Memory Multiply · OUT = A × B (Classic COA)</option>
+        <option value="array_sum">Array Sum · OUT = A + B + C + D (Loop Throughput)</option>
+        <option value="dot_prod">Dot Product · OUT = (A × B) + (C × D)</option>
+        <option value="expr_eval">Expression · OUT = (A + B) − (C + D)</option>
+      </select>
+    </label>
+    <label>RISC Clock (GHz)<input type="number" id="riscGhz" value="2.0" min="0.2" max="6.0" step="0.1"></label>
+    <label>CISC Clock (GHz)<input type="number" id="ciscGhz" value="2.0" min="0.2" max="6.0" step="0.1"></label>
+    <label>RISC Execution Mode
+      <select id="riscMode" class="full">
+        <option value="pipelined">5-Stage Pipelined (w/ Forwarding)</option>
+        <option value="nonpipelined">Non-Pipelined Multi-Cycle</option>
+      </select>
+    </label>
+  </div>
+  <div class="row toolbar">
+    <button class="primary" type="submit">Build Simulation</button>
+    <button type="button" id="prev">Previous</button>
+    <button type="button" id="step">Next cycle</button>
+    <button type="button" id="auto">Auto-play</button>
+    <button type="button" id="run">Run all</button>
+    <button type="button" id="reset">Reset trace</button>
+  </div>
+  <div class="row examples">
+    <span class="muted">Quick scenarios:</span>
+    <button type="button" id="preset-equal">Equal 2.0 GHz Clock</button>
+    <button type="button" id="preset-highclock">High-Clock RISC (3.0 vs 2.0 GHz)</button>
+    <button type="button" id="preset-nopipe">RISC Without Pipelining</button>
+  </div>
+  <p class="message" role="status" id="message"></p>
+</form>
+
+<div id="workspace">
+  <section class="card" aria-label="Performance metrics and cycle strip">
+    <div class="metrics" aria-live="polite">
+      <div class="metric" id="verdict">
+        <small>Performance verdict</small>
+        <b id="summary">Ready</b>
+        <span class="sub" id="speedup-sub">Speedup: —</span>
+      </div>
+      <div class="metric">
+        <small>Current clock cycle</small>
+        <b id="cycle-stat">Cycle 0 / 0</b>
+        <span class="sub" id="progress-sub">0% complete</span>
+      </div>
+      <div class="metric">
+        <small>RISC (Load-Store)</small>
+        <b id="risc-stat">0 ns · CPI —</b>
+        <span class="sub" id="risc-sub">0/0 instr · 0 B</span>
+      </div>
+      <div class="metric">
+        <small>CISC (Microcoded)</small>
+        <b id="cisc-stat">0 ns · CPI —</b>
+        <span class="sub" id="cisc-sub">0/0 instr · 0 B</span>
+      </div>
+    </div>
+
+    <div class="strip-block">
+      <div class="strip-label">
+        <span>RISC Cycle Timeline (IF · ID · EX · MEM · WB · STALL)</span>
+        <span id="risc-strip-note" class="muted"></span>
+      </div>
+      <div id="risc-strip" class="tape" aria-label="RISC cycle strip"></div>
+    </div>
+
+    <div class="strip-block">
+      <div class="strip-label">
+        <span>CISC Cycle Timeline (F · D · EA · RD · EX · WR)</span>
+        <span id="cisc-strip-note" class="muted"></span>
+      </div>
+      <div id="cisc-strip" class="tape" aria-label="CISC cycle strip"></div>
+    </div>
+
+    <p class="detail" id="description"></p>
+    <p class="muted">Orange outline marks the active cycle. Purple cells indicate instruction retirement (WB in RISC, WR in CISC). Red-tinted cells mark RISC load-use pipeline stalls.</p>
+  </section>
+
+  <section class="card graph">
+    <h2 id="diagram-heading">Live Datapath &amp; Control Unit Activity</h2>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 250" role="img" aria-label="Side-by-side RISC 5-stage pipeline and CISC microcoded datapath diagram">
+      <defs>
+        <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#5b788a"/></marker>
+        <marker id="arr-live" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#b64820"/></marker>
+      </defs>
+
+      <!-- Left Panel: RISC -->
+      <rect x="8" y="8" width="510" height="234" rx="10" fill="#f7fbfd" stroke="#cfdde4" stroke-width="1.5"/>
+      <text x="24" y="30" font-size="13" font-weight="800" fill="#6b21a8" font-family="system-ui,sans-serif">RISC · HARDWIRED 5-STAGE LOAD-STORE PIPELINE</text>
+
+      <!-- RISC connecting arrows -->
+      <path id="risc-bus-1" class="bus-line" d="M108 92H124" marker-end="url(#arr)"/>
+      <path id="risc-bus-2" class="bus-line" d="M204 92H220" marker-end="url(#arr)"/>
+      <path id="risc-bus-3" class="bus-line" d="M300 92H316" marker-end="url(#arr)"/>
+      <path id="risc-bus-4" class="bus-line" d="M396 92H412" marker-end="url(#arr)"/>
+
+      <!-- RISC Stage Boxes -->
+      <g id="svg-risc-IF">
+        <rect class="stage-box" x="28" y="54" width="80" height="76" rx="8"/>
+        <text x="68" y="76" text-anchor="middle" font-size="13" font-weight="800" fill="#162d3d">IF</text>
+        <text x="68" y="93" text-anchor="middle" font-size="10.5" fill="#4b6472">Inst Fetch</text>
+        <text id="lbl-risc-IF" x="68" y="116" text-anchor="middle" font-size="11" font-weight="700" font-family="ui-monospace,monospace" fill="#162d3d">—</text>
+      </g>
+      <g id="svg-risc-ID">
+        <rect class="stage-box" x="124" y="54" width="80" height="76" rx="8"/>
+        <text x="164" y="76" text-anchor="middle" font-size="13" font-weight="800" fill="#162d3d">ID</text>
+        <text x="164" y="93" text-anchor="middle" font-size="10.5" fill="#4b6472">Decode/Reg</text>
+        <text id="lbl-risc-ID" x="164" y="116" text-anchor="middle" font-size="11" font-weight="700" font-family="ui-monospace,monospace" fill="#162d3d">—</text>
+      </g>
+      <g id="svg-risc-EX">
+        <rect class="stage-box" x="220" y="54" width="80" height="76" rx="8"/>
+        <text x="260" y="76" text-anchor="middle" font-size="13" font-weight="800" fill="#162d3d">EX</text>
+        <text x="260" y="93" text-anchor="middle" font-size="10.5" fill="#4b6472">ALU / Addr</text>
+        <text id="lbl-risc-EX" x="260" y="116" text-anchor="middle" font-size="11" font-weight="700" font-family="ui-monospace,monospace" fill="#162d3d">—</text>
+      </g>
+      <g id="svg-risc-MEM">
+        <rect class="stage-box" x="316" y="54" width="80" height="76" rx="8"/>
+        <text x="356" y="76" text-anchor="middle" font-size="13" font-weight="800" fill="#162d3d">MEM</text>
+        <text x="356" y="93" text-anchor="middle" font-size="10.5" fill="#4b6472">Data Mem</text>
+        <text id="lbl-risc-MEM" x="356" y="116" text-anchor="middle" font-size="11" font-weight="700" font-family="ui-monospace,monospace" fill="#162d3d">—</text>
+      </g>
+      <g id="svg-risc-WB">
+        <rect class="stage-box" x="412" y="54" width="80" height="76" rx="8"/>
+        <text x="452" y="76" text-anchor="middle" font-size="13" font-weight="800" fill="#162d3d">WB</text>
+        <text x="452" y="93" text-anchor="middle" font-size="10.5" fill="#4b6472">Write Back</text>
+        <text id="lbl-risc-WB" x="452" y="116" text-anchor="middle" font-size="11" font-weight="700" font-family="ui-monospace,monospace" fill="#162d3d">—</text>
+      </g>
+
+      <!-- RISC Lower Units -->
+      <rect x="28" y="154" width="218" height="68" rx="8" fill="#edf4f8" stroke="#9fb5c0" stroke-width="1.5"/>
+      <text x="137" y="176" text-anchor="middle" font-size="12" font-weight="700" fill="#27577a">Hardwired Control + 32-bit Fixed ISA</text>
+      <text id="lbl-risc-ctrl" x="137" y="198" text-anchor="middle" font-size="11.5" font-family="ui-monospace,monospace" fill="#162d3d">Idle · Load-Store Only</text>
+
+      <rect x="264" y="154" width="228" height="68" rx="8" fill="#edf4f8" stroke="#9fb5c0" stroke-width="1.5"/>
+      <text x="378" y="176" text-anchor="middle" font-size="12" font-weight="700" fill="#27577a">Large General Register File (R1–R4)</text>
+      <text id="lbl-risc-regs" x="378" y="198" text-anchor="middle" font-size="11.5" font-family="ui-monospace,monospace" fill="#162d3d">R1:0 R2:0 R3:0 R4:0</text>
+
+      <!-- Right Panel: CISC -->
+      <rect x="534" y="8" width="438" height="234" rx="10" fill="#fdfaf6" stroke="#e2d5c5" stroke-width="1.5"/>
+      <text x="550" y="30" font-size="13" font-weight="800" fill="#a73e17" font-family="system-ui,sans-serif">CISC · MICROCODED MEMORY-TO-MEMORY ENGINE</text>
+
+      <!-- CISC Boxes -->
+      <g id="svg-cisc-FETCH">
+        <rect class="stage-box" x="552" y="54" width="118" height="76" rx="8"/>
+        <text x="611" y="76" text-anchor="middle" font-size="12.5" font-weight="800" fill="#162d3d">Fetch / Decode</text>
+        <text x="611" y="93" text-anchor="middle" font-size="10.5" fill="#4b6472">Var-Length ISA</text>
+        <text id="lbl-cisc-FETCH" x="611" y="116" text-anchor="middle" font-size="11" font-weight="700" font-family="ui-monospace,monospace" fill="#162d3d">—</text>
+      </g>
+      <path id="cisc-bus-1" class="bus-line" d="M670 92H694" marker-end="url(#arr)"/>
+      <g id="svg-cisc-UROM">
+        <rect class="stage-box" x="694" y="54" width="122" height="76" rx="8"/>
+        <text x="755" y="76" text-anchor="middle" font-size="12.5" font-weight="800" fill="#162d3d">Microcode ROM</text>
+        <text x="755" y="93" text-anchor="middle" font-size="10.5" fill="#4b6472">Sequencer / EA</text>
+        <text id="lbl-cisc-UROM" x="755" y="116" text-anchor="middle" font-size="11" font-weight="700" font-family="ui-monospace,monospace" fill="#162d3d">—</text>
+      </g>
+      <path id="cisc-bus-2" class="bus-line" d="M816 92H840" marker-end="url(#arr)"/>
+      <g id="svg-cisc-EXEC">
+        <rect class="stage-box" x="840" y="54" width="114" height="76" rx="8"/>
+        <text x="897" y="76" text-anchor="middle" font-size="12.5" font-weight="800" fill="#162d3d">ALU &amp; Mem</text>
+        <text x="897" y="93" text-anchor="middle" font-size="10.5" fill="#4b6472">Direct R/W</text>
+        <text id="lbl-cisc-EXEC" x="897" y="116" text-anchor="middle" font-size="11" font-weight="700" font-family="ui-monospace,monospace" fill="#162d3d">—</text>
+      </g>
+
+      <!-- CISC Lower Unit -->
+      <rect x="552" y="154" width="402" height="68" rx="8" fill="#fff7ec" stroke="#d9b996" stroke-width="1.5"/>
+      <text x="753" y="176" text-anchor="middle" font-size="12" font-weight="700" fill="#a73e17">Active CISC Instruction &amp; Micro-Operation Sequence</text>
+      <text id="lbl-cisc-uop" x="753" y="198" text-anchor="middle" font-size="11.5" font-family="ui-monospace,monospace" fill="#162d3d">Idle · Awaiting Cycle 1</text>
+    </svg>
+    <div class="formula-bar" id="formula-info"></div>
+  </section>
+
+  <section class="card" aria-label="Visual metric comparison">
+    <h2>Quantitative Trade-Off Comparison (Final Workload Totals)</h2>
+    <div class="bar-grid" id="bar-grid"></div>
+    <p class="muted table-note">Notice the core COA trade-off: CISC minimizes instruction count and code size (bytes), while pipelined RISC minimizes CPI and total execution time (ns).</p>
+  </section>
+
+  <div class="cross-grid">
+    <section class="card">
+      <div class="card-head">
+        <h2>Assembly &amp; Architecture State</h2>
+        <div class="row">
+          <button type="button" class="tab active" id="tab-code">Assembly Code</button>
+          <button type="button" class="tab" id="tab-metrics">Metric Breakdown</button>
+        </div>
+      </div>
+
+      <div id="panel-code">
+        <div class="table-wrap">
+          <table id="code-table" aria-label="RISC vs CISC assembly instructions"></table>
+        </div>
+        <div class="state-grid">
+          <div class="state-box">
+            <h3>RISC Registers &amp; Memory</h3>
+            <div class="kv-list" id="risc-mem-view"></div>
+          </div>
+          <div class="state-box">
+            <h3>CISC Direct Memory</h3>
+            <div class="kv-list" id="cisc-mem-view"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="panel-metrics" hidden>
+        <div class="table-wrap">
+          <table id="metrics-table" aria-label="RISC vs CISC detailed performance breakdown"></table>
+        </div>
+      </div>
+      <p class="muted table-note">Orange cells highlight instructions currently executing in this cycle; purple rows have retired.</p>
+    </section>
+
+    <section class="card">
+      <h2>Cycle-by-Cycle Execution Trace</h2>
+      <div class="table-wrap" id="trace-wrap">
+        <table id="trace" aria-label="Cycle-by-cycle execution trace"></table>
+      </div>
+      <p class="muted table-note">Each row records simultaneous RISC pipeline stages and CISC micro-operations at clock cycle t.</p>
+    </section>
+  </div>
+</div>
+
+<details class="card">
+  <summary>COA Performance Formulas, Simulation Rules &amp; Group 7 Members</summary>
+  <div class="details-body">
+    <p class="muted" style="margin-bottom:10px">
+      <strong>Iron Law of Processor Performance:</strong> Execution Time = Instruction Count (IC) × Cycles Per Instruction (CPI) × Clock Cycle Time (1 / Clock Rate).
+      RISC uses fixed 4-byte Load-Store instructions with a 5-stage pipeline (IF, ID, EX, MEM, WB) and inserts a 1-cycle stall on Load-Use data hazards.
+      CISC uses variable-length (4–6 byte) memory-to-memory instructions executed via sequential micro-operations (F, D, EA, RD, EX, WR).
+    </p>
+    <div class="table-wrap" style="max-height:none">
+      <table aria-label="CSE-1 Group 7 project members">
+        <thead>
+          <tr><th>Roll No</th><th>Student ID</th><th>Student Name</th><th>Group</th><th>Allocated Project</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>61</td><td class="mono">24210101982</td><td>RAGHAV KAUSHIK</td><td>7</td><td rowspan="10" style="vertical-align:middle;font-weight:700;color:var(--teal)">RISC vs CISC Architecture Performance Comparison Simulator</td></tr>
+          <tr><td>62</td><td class="mono">24210101269</td><td>RAHUL KAINTURA</td><td>7</td></tr>
+          <tr><td>63</td><td class="mono">24210101651</td><td>RAHUL SINHA</td><td>7</td></tr>
+          <tr><td>64</td><td class="mono">242101011051</td><td>RAJWANT RAJ</td><td>7</td></tr>
+          <tr><td>65</td><td class="mono">24210101267</td><td>RAVINDRA SINGH KHATTRI</td><td>7</td></tr>
+          <tr><td>66</td><td class="mono">24210101197</td><td>RISHABH DIXIT</td><td>7</td></tr>
+          <tr><td>67</td><td class="mono">24210101992</td><td>RISHI RANA</td><td>7</td></tr>
+          <tr><td>68</td><td class="mono">24210101819</td><td>RITIKA</td><td>7</td></tr>
+          <tr><td>69</td><td class="mono">242101011124</td><td>RIYA BHARTI</td><td>7</td></tr>
+          <tr><td>70</td><td class="mono">24210101923</td><td>RIZA KAUSAR</td><td>7</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</details>
+</main>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+function buildPrograms(preset) {
+  if (preset === "mem_mul") {
+    return {
+      title: "Memory Multiply (OUT = A × B)",
+      risc: [
+        { id: "R1", asm: "LOAD R1, [A]", op: "LOAD", rd: "R1", rs: [], mem: "A", bytes: 4, memAccess: 1 },
+        { id: "R2", asm: "LOAD R2, [B]", op: "LOAD", rd: "R2", rs: [], mem: "B", bytes: 4, memAccess: 1 },
+        { id: "R3", asm: "MUL R3, R1, R2", op: "MUL", rd: "R3", rs: ["R1", "R2"], mem: null, bytes: 4, memAccess: 0 },
+        { id: "R4", asm: "STORE [OUT], R3", op: "STORE", rd: null, rs: ["R3"], mem: "OUT", bytes: 4, memAccess: 1 }
+      ],
+      cisc: [
+        {
+          id: "C1", asm: "MULT [OUT], [A], [B]", bytes: 6, memAccess: 3,
+          uops: ["F", "D", "EA", "RD(A)", "RD(B)", "EX1", "EX2", "WR(OUT)"],
+          exec: mem => { mem.OUT = mem.A * mem.B; }
+        }
+      ]
+    };
+  }
+  if (preset === "array_sum") {
+    return {
+      title: "Array Sum (OUT = A + B + C + D)",
+      risc: [
+        { id: "R1", asm: "LOAD R1, [A]", op: "LOAD", rd: "R1", rs: [], mem: "A", bytes: 4, memAccess: 1 },
+        { id: "R2", asm: "LOAD R2, [B]", op: "LOAD", rd: "R2", rs: [], mem: "B", bytes: 4, memAccess: 1 },
+        { id: "R3", asm: "ADD R1, R1, R2", op: "ADD", rd: "R1", rs: ["R1", "R2"], mem: null, bytes: 4, memAccess: 0 },
+        { id: "R4", asm: "LOAD R3, [C]", op: "LOAD", rd: "R3", rs: [], mem: "C", bytes: 4, memAccess: 1 },
+        { id: "R5", asm: "ADD R1, R1, R3", op: "ADD", rd: "R1", rs: ["R1", "R3"], mem: null, bytes: 4, memAccess: 0 },
+        { id: "R6", asm: "LOAD R4, [D]", op: "LOAD", rd: "R4", rs: [], mem: "D", bytes: 4, memAccess: 1 },
+        { id: "R7", asm: "ADD R1, R1, R4", op: "ADD", rd: "R1", rs: ["R1", "R4"], mem: null, bytes: 4, memAccess: 0 },
+        { id: "R8", asm: "STORE [OUT], R1", op: "STORE", rd: null, rs: ["R1"], mem: "OUT", bytes: 4, memAccess: 1 }
+      ],
+      cisc: [
+        {
+          id: "C1", asm: "MOV [OUT], [A]", bytes: 5, memAccess: 2,
+          uops: ["F", "D", "EA", "RD(A)", "WR(OUT)"],
+          exec: mem => { mem.OUT = mem.A; }
+        },
+        {
+          id: "C2", asm: "ADD [OUT], [B]", bytes: 5, memAccess: 3,
+          uops: ["F", "D", "EA", "RD(OUT)", "RD(B)", "EX", "WR(OUT)"],
+          exec: mem => { mem.OUT += mem.B; }
+        },
+        {
+          id: "C3", asm: "ADD [OUT], [C]", bytes: 5, memAccess: 3,
+          uops: ["F", "D", "EA", "RD(OUT)", "RD(C)", "EX", "WR(OUT)"],
+          exec: mem => { mem.OUT += mem.C; }
+        },
+        {
+          id: "C4", asm: "ADD [OUT], [D]", bytes: 5, memAccess: 3,
+          uops: ["F", "D", "EA", "RD(OUT)", "RD(D)", "EX", "WR(OUT)"],
+          exec: mem => { mem.OUT += mem.D; }
+        }
+      ]
+    };
+  }
+  if (preset === "dot_prod") {
+    return {
+      title: "Dot Product (OUT = A×B + C×D)",
+      risc: [
+        { id: "R1", asm: "LOAD R1, [A]", op: "LOAD", rd: "R1", rs: [], mem: "A", bytes: 4, memAccess: 1 },
+        { id: "R2", asm: "LOAD R2, [B]", op: "LOAD", rd: "R2", rs: [], mem: "B", bytes: 4, memAccess: 1 },
+        { id: "R3", asm: "LOAD R3, [C]", op: "LOAD", rd: "R3", rs: [], mem: "C", bytes: 4, memAccess: 1 },
+        { id: "R4", asm: "LOAD R4, [D]", op: "LOAD", rd: "R4", rs: [], mem: "D", bytes: 4, memAccess: 1 },
+        { id: "R5", asm: "MUL R1, R1, R2", op: "MUL", rd: "R1", rs: ["R1", "R2"], mem: null, bytes: 4, memAccess: 0 },
+        { id: "R6", asm: "MUL R3, R3, R4", op: "MUL", rd: "R3", rs: ["R3", "R4"], mem: null, bytes: 4, memAccess: 0 },
+        { id: "R7", asm: "ADD R1, R1, R3", op: "ADD", rd: "R1", rs: ["R1", "R3"], mem: null, bytes: 4, memAccess: 0 },
+        { id: "R8", asm: "STORE [OUT], R1", op: "STORE", rd: null, rs: ["R1"], mem: "OUT", bytes: 4, memAccess: 1 }
+      ],
+      cisc: [
+        {
+          id: "C1", asm: "MULT [T1], [A], [B]", bytes: 6, memAccess: 3,
+          uops: ["F", "D", "EA", "RD(A)", "RD(B)", "EX1", "EX2", "WR(T1)"],
+          exec: mem => { mem.T1 = mem.A * mem.B; }
+        },
+        {
+          id: "C2", asm: "MULT [T2], [C], [D]", bytes: 6, memAccess: 3,
+          uops: ["F", "D", "EA", "RD(C)", "RD(D)", "EX1", "EX2", "WR(T2)"],
+          exec: mem => { mem.T2 = mem.C * mem.D; }
+        },
+        {
+          id: "C3", asm: "ADD [OUT], [T1], [T2]", bytes: 6, memAccess: 3,
+          uops: ["F", "D", "EA", "RD(T1)", "RD(T2)", "EX", "WR(OUT)"],
+          exec: mem => { mem.OUT = (mem.T1 || 0) + (mem.T2 || 0); }
+        }
+      ]
+    };
+  }
+  return {
+    title: "Expression (OUT = (A + B) − (C + D))",
+    risc: [
+      { id: "R1", asm: "LOAD R1, [A]", op: "LOAD", rd: "R1", rs: [], mem: "A", bytes: 4, memAccess: 1 },
+      { id: "R2", asm: "LOAD R2, [B]", op: "LOAD", rd: "R2", rs: [], mem: "B", bytes: 4, memAccess: 1 },
+      { id: "R3", asm: "LOAD R3, [C]", op: "LOAD", rd: "R3", rs: [], mem: "C", bytes: 4, memAccess: 1 },
+      { id: "R4", asm: "LOAD R4, [D]", op: "LOAD", rd: "R4", rs: [], mem: "D", bytes: 4, memAccess: 1 },
+      { id: "R5", asm: "ADD R1, R1, R2", op: "ADD", rd: "R1", rs: ["R1", "R2"], mem: null, bytes: 4, memAccess: 0 },
+      { id: "R6", asm: "ADD R3, R3, R4", op: "ADD", rd: "R3", rs: ["R3", "R4"], mem: null, bytes: 4, memAccess: 0 },
+      { id: "R7", asm: "SUB R1, R1, R3", op: "SUB", rd: "R1", rs: ["R1", "R3"], mem: null, bytes: 4, memAccess: 0 },
+      { id: "R8", asm: "STORE [OUT], R1", op: "STORE", rd: null, rs: ["R1"], mem: "OUT", bytes: 4, memAccess: 1 }
+    ],
+    cisc: [
+      {
+        id: "C1", asm: "ADD [T1], [A], [B]", bytes: 6, memAccess: 3,
+        uops: ["F", "D", "EA", "RD(A)", "RD(B)", "EX", "WR(T1)"],
+        exec: mem => { mem.T1 = mem.A + mem.B; }
+      },
+      {
+        id: "C2", asm: "ADD [T2], [C], [D]", bytes: 6, memAccess: 3,
+        uops: ["F", "D", "EA", "RD(C)", "RD(D)", "EX", "WR(T2)"],
+        exec: mem => { mem.T2 = mem.C + mem.D; }
+      },
+      {
+        id: "C3", asm: "SUB [OUT], [T1], [T2]", bytes: 6, memAccess: 3,
+        uops: ["F", "D", "EA", "RD(T1)", "RD(T2)", "EX", "WR(OUT)"],
+        exec: mem => { mem.OUT = (mem.T1 || 0) - (mem.T2 || 0); }
+      }
+    ]
+  };
+}
+
+function simulateRISC(insts, initMem, pipelined) {
+  const schedule = [];
+  if (!pipelined) {
+    let c = 1;
+    for (const inst of insts) {
+      schedule.push({ inst, IF: c, ID: c + 1, EX: c + 2, MEM: c + 3, WB: c + 4, stallCycles: [] });
+      c += 5;
+    }
+  } else {
+    let nextIF = 1;
+    let prev = null;
+    for (const inst of insts) {
+      let cIF = nextIF;
+      let cID = cIF + 1;
+      let stallCycles = [];
+      if (prev && prev.inst.op === "LOAD" && inst.rs.includes(prev.inst.rd) && cID <= prev.EX) {
+        stallCycles.push(cID + 1);
+      }
+      const cEX = stallCycles.length ? stallCycles[0] + 1 : cID + 1;
+      const cMEM = cEX + 1;
+      const cWB = cMEM + 1;
+      schedule.push({ inst, IF: cIF, ID: cID, EX: cEX, MEM: cMEM, WB: cWB, stallCycles });
+      nextIF = stallCycles.length ? cIF + 2 : cIF + 1;
+      prev = schedule[schedule.length - 1];
+    }
+  }
+
+  const totalCycles = schedule.reduce((m, s) => Math.max(m, s.WB), 0);
+  const regs = { R1: 0, R2: 0, R3: 0, R4: 0 };
+  const mem = { ...initMem, OUT: 0 };
+  const cycles = [];
+
+  for (let t = 1; t <= totalCycles; t += 1) {
+    const stages = { IF: null, ID: null, EX: null, MEM: null, WB: null };
+    let stalled = false;
+    let completed = [];
+    let changedKeys = [];
+
+    for (const s of schedule) {
+      if (s.IF === t) stages.IF = s.inst;
+      if (s.ID === t) stages.ID = s.inst;
+      if (s.stallCycles.includes(t)) {
+        stalled = true;
+        stages.ID = s.inst;
+      }
+      if (s.EX === t) stages.EX = s.inst;
+      if (s.MEM === t) stages.MEM = s.inst;
+      if (s.WB === t) {
+        stages.WB = s.inst;
+        completed.push(s.inst);
+        const ins = s.inst;
+        if (ins.op === "LOAD") {
+          regs[ins.rd] = mem[ins.mem];
+          changedKeys.push(ins.rd);
+        } else if (ins.op === "ADD") {
+          regs[ins.rd] = regs[ins.rs[0]] + regs[ins.rs[1]];
+          changedKeys.push(ins.rd);
+        } else if (ins.op === "SUB") {
+          regs[ins.rd] = regs[ins.rs[0]] - regs[ins.rs[1]];
+          changedKeys.push(ins.rd);
+        } else if (ins.op === "MUL") {
+          regs[ins.rd] = regs[ins.rs[0]] * regs[ins.rs[1]];
+          changedKeys.push(ins.rd);
+        } else if (ins.op === "STORE") {
+          mem[ins.mem] = regs[ins.rs[0]];
+          changedKeys.push("[" + ins.mem + "]");
+        }
+      }
+    }
+
+    cycles.push({
+      cycle: t,
+      stages,
+      stalled,
+      completed,
+      regs: { ...regs },
+      mem: { ...mem },
+      changedKeys
+    });
+  }
+
+  const totalBytes = insts.reduce((sum, i) => sum + i.bytes, 0);
+  const totalMemAccess = insts.reduce((sum, i) => sum + i.memAccess, 0);
+  const stallCount = schedule.reduce((sum, s) => sum + s.stallCycles.length, 0);
+  return { schedule, cycles, totalCycles, totalBytes, totalMemAccess, stallCount };
+}
+
+function simulateCISC(insts, initMem) {
+  const mem = { ...initMem, OUT: 0 };
+  const cycles = [];
+  let t = 0;
+
+  for (const inst of insts) {
+    inst.uops.forEach((uop, idx) => {
+      t += 1;
+      const isLast = idx === inst.uops.length - 1;
+      const changedKeys = [];
+      if (isLast) {
+        const before = { ...mem };
+        inst.exec(mem);
+        for (const k of Object.keys(mem)) {
+          if (before[k] !== mem[k]) changedKeys.push("[" + k + "]");
+        }
+      }
+      cycles.push({
+        cycle: t,
+        inst,
+        uop,
+        completed: isLast ? [inst] : [],
+        mem: { ...mem },
+        changedKeys
+      });
+    });
+  }
+
+  const totalBytes = insts.reduce((sum, i) => sum + i.bytes, 0);
+  const totalMemAccess = insts.reduce((sum, i) => sum + i.memAccess, 0);
+  return { cycles, totalCycles: t, totalBytes, totalMemAccess };
+}
+
+let model = null;
+let cursor = 0;
+let timer = null;
+let activeTab = "code";
+
+function stop() {
+  if (timer !== null) clearInterval(timer);
+  timer = null;
+}
+
+function prepare() {
+  stop();
+  cursor = 0;
+  const valA = Number($("valA").value);
+  const valB = Number($("valB").value);
+  const valC = Number($("valC").value);
+  const valD = Number($("valD").value);
+  const riscGhz = Number($("riscGhz").value);
+  const ciscGhz = Number($("ciscGhz").value);
+
+  if (
+    [valA, valB, valC, valD].some(v => !Number.isFinite(v) || Math.abs(v) > 999) ||
+    !Number.isFinite(riscGhz) || riscGhz < 0.2 || riscGhz > 6.0 ||
+    !Number.isFinite(ciscGhz) || ciscGhz < 0.2 || ciscGhz > 6.0
+  ) {
+    model = null;
+    $("message").textContent = "Enter memory operands between -999 and 999, and clock speeds between 0.2 and 6.0 GHz.";
+    render();
+    return;
+  }
+
+  const preset = $("examples").value;
+  const pipelined = $("riscMode").value === "pipelined";
+  const initMem = { A: Math.trunc(valA), B: Math.trunc(valB), C: Math.trunc(valC), D: Math.trunc(valD) };
+  const prog = buildPrograms(preset);
+  const riscSim = simulateRISC(prog.risc, initMem, pipelined);
+  const ciscSim = simulateCISC(prog.cisc, initMem);
+  const maxCycles = Math.max(riscSim.totalCycles, ciscSim.totalCycles);
+
+  model = {
+    preset,
+    pipelined,
+    initMem,
+    riscGhz,
+    ciscGhz,
+    prog,
+    riscSim,
+    ciscSim,
+    maxCycles
+  };
+  $("message").textContent = "";
+  render();
+}
+
+function move(next) {
+  stop();
+  if (!model) return;
+  cursor = Math.max(0, Math.min(model.maxCycles, next));
+  render();
+}
+
+function fillTable(table, headers, rows) {
+  table.replaceChildren();
+  const thead = table.createTHead().insertRow();
+  for (const name of headers) {
+    const th = document.createElement("th");
+    th.scope = "col";
+    th.textContent = name;
+    thead.append(th);
+  }
+  const tbody = table.createTBody();
+  for (const { values, rowStyle, chosenCols, monoCols } of rows) {
+    const tr = tbody.insertRow();
+    if (rowStyle) tr.className = rowStyle;
+    values.forEach((val, idx) => {
+      const td = tr.insertCell();
+      td.textContent = val;
+      const classes = [];
+      if (monoCols && monoCols.includes(idx)) classes.push("mono");
+      if (chosenCols && chosenCols.includes(idx)) classes.push("chosen");
+      if (classes.length) td.className = classes.join(" ");
+    });
+  }
+}
+
+function setBoxState(groupId, state, labelText) {
+  const g = $(groupId);
+  if (!g) return;
+  const rect = g.querySelector("rect");
+  rect.classList.remove("live", "done", "stall-box");
+  if (state) rect.classList.add(state);
+  const lbl = $("lbl-" + groupId.replace("svg-", ""));
+  if (lbl) lbl.textContent = labelText;
+}
+
+function setBusLive(id, isLive) {
+  const el = $(id);
+  if (!el) return;
+  el.classList.toggle("live", isLive);
+  el.setAttribute("marker-end", isLive ? "url(#arr-live)" : "url(#arr)");
+}
+
+function updateDiagram(rStep, cStep) {
+  const stages = ["IF", "ID", "EX", "MEM", "WB"];
+  stages.forEach(st => {
+    if (!rStep) {
+      setBoxState("svg-risc-" + st, "", "—");
+      return;
+    }
+    if (st === "EX" && rStep.stalled) {
+      setBoxState("svg-risc-EX", "stall-box", "STALL");
+      return;
+    }
+    const ins = rStep.stages[st];
+    if (ins) {
+      setBoxState("svg-risc-" + st, st === "WB" ? "done" : "live", ins.id + " " + ins.op);
+    } else {
+      setBoxState("svg-risc-" + st, "", "—");
+    }
+  });
+
+  setBusLive("risc-bus-1", Boolean(rStep && (rStep.stages.IF || rStep.stages.ID)));
+  setBusLive("risc-bus-2", Boolean(rStep && (rStep.stages.ID || rStep.stages.EX)));
+  setBusLive("risc-bus-3", Boolean(rStep && (rStep.stages.EX || rStep.stages.MEM)));
+  setBusLive("risc-bus-4", Boolean(rStep && (rStep.stages.MEM || rStep.stages.WB)));
+
+  if (!rStep) {
+    $("lbl-risc-ctrl").textContent = (model.pipelined ? "Pipelined" : "Non-Pipelined") + " · Ready";
+    $("lbl-risc-regs").textContent = "R1:0 R2:0 R3:0 R4:0";
+  } else {
+    const activeCount = stages.filter(s => rStep.stages[s]).length;
+    $("lbl-risc-ctrl").textContent = rStep.stalled
+      ? "Hazard Unit: Load-Use Bubble!"
+      : activeCount + " stage(s) active · " + (model.pipelined ? "Pipelined" : "Sequential");
+    $("lbl-risc-regs").textContent = `R1:${rStep.regs.R1} R2:${rStep.regs.R2} R3:${rStep.regs.R3} R4:${rStep.regs.R4}`;
+  }
+
+  if (!cStep) {
+    setBoxState("svg-cisc-FETCH", "", "—");
+    setBoxState("svg-cisc-UROM", "", "—");
+    setBoxState("svg-cisc-EXEC", "", "—");
+    setBusLive("cisc-bus-1", false);
+    setBusLive("cisc-bus-2", false);
+    $("lbl-cisc-uop").textContent = "Idle · Awaiting Cycle 1";
+  } else {
+    const u = cStep.uop;
+    const isFetch = u === "F" || u === "D";
+    const isUrom = u === "EA";
+    const isExec = !isFetch && !isUrom;
+    const isWrite = u.startsWith("WR");
+    setBoxState("svg-cisc-FETCH", isFetch ? "live" : "", isFetch ? cStep.inst.id + " · " + u : "—");
+    setBoxState("svg-cisc-UROM", isUrom ? "live" : "", isUrom ? cStep.inst.id + " · " + u : "—");
+    setBoxState("svg-cisc-EXEC", isExec ? (isWrite ? "done" : "live") : "", isExec ? cStep.inst.id + " · " + u : "—");
+    setBusLive("cisc-bus-1", isUrom || isExec);
+    setBusLive("cisc-bus-2", isExec);
+    $("lbl-cisc-uop").textContent = cStep.inst.asm + "  →  μOp: " + u;
+  }
+}
+
+function renderBars() {
+  const { prog, riscSim, ciscSim, riscGhz, ciscGhz } = model;
+  const rTime = riscSim.totalCycles / riscGhz;
+  const cTime = ciscSim.totalCycles / ciscGhz;
+  const items = [
+    { label: "Execution Time (ns)", r: rTime, c: cTime, fmt: v => v.toFixed(2) + " ns" },
+    { label: "Total Clock Cycles", r: riscSim.totalCycles, c: ciscSim.totalCycles, fmt: v => v + " cyc" },
+    { label: "Instruction Count (IC)", r: prog.risc.length, c: prog.cisc.length, fmt: v => v + " inst" },
+    { label: "Code Size (Bytes)", r: riscSim.totalBytes, c: ciscSim.totalBytes, fmt: v => v + " B" }
+  ];
+
+  const grid = $("bar-grid");
+  grid.replaceChildren();
+  for (const item of items) {
+    const maxV = Math.max(item.r, item.c, 0.001);
+    const card = document.createElement("div");
+    card.className = "bar-card";
+    card.innerHTML = `
+      <h3>${item.label}</h3>
+      <div class="bar-row">
+        <span><strong>RISC</strong></span>
+        <div class="bar-track"><div class="bar-fill risc" style="width:${(item.r / maxV * 100).toFixed(1)}%"></div></div>
+        <span class="bar-val">${item.fmt(item.r)}</span>
+      </div>
+      <div class="bar-row">
+        <span><strong>CISC</strong></span>
+        <div class="bar-track"><div class="bar-fill cisc" style="width:${(item.c / maxV * 100).toFixed(1)}%"></div></div>
+        <span class="bar-val">${item.fmt(item.c)}</span>
+      </div>
+    `;
+    grid.append(card);
+  }
+}
+
+function renderKV(containerId, entries, changedSet) {
+  const el = $(containerId);
+  el.replaceChildren();
+  for (const [k, v] of entries) {
+    const span = document.createElement("span");
+    span.className = "kv" + (changedSet.has(k) ? " updated" : "");
+    span.textContent = `${k} = ${v}`;
+    el.append(span);
+  }
+}
+
+function render() {
+  $("workspace").hidden = !model;
+  const finished = Boolean(model && cursor === model.maxCycles);
+  $("prev").disabled = !model || cursor === 0;
+  $("step").disabled = $("run").disabled = $("auto").disabled = !model || finished;
+  $("reset").disabled = !model;
+  $("auto").textContent = timer === null ? "Auto-play" : "Pause";
+  if (!model) return;
+
+  const { prog, riscSim, ciscSim, riscGhz, ciscGhz, maxCycles, initMem } = model;
+  const rCyclesUsed = Math.min(cursor, riscSim.totalCycles);
+  const cCyclesUsed = Math.min(cursor, ciscSim.totalCycles);
+  const rStep = cursor > 0 && cursor <= riscSim.totalCycles ? riscSim.cycles[cursor - 1] : null;
+  const cStep = cursor > 0 && cursor <= ciscSim.totalCycles ? ciscSim.cycles[cursor - 1] : null;
+  const rLastState = rCyclesUsed > 0 ? riscSim.cycles[rCyclesUsed - 1] : null;
+  const cLastState = cCyclesUsed > 0 ? ciscSim.cycles[cCyclesUsed - 1] : null;
+
+  const rDone = riscSim.cycles.slice(0, rCyclesUsed).reduce((s, c) => s + c.completed.length, 0);
+  const cDone = ciscSim.cycles.slice(0, cCyclesUsed).reduce((s, c) => s + c.completed.length, 0);
+  const rTime = rCyclesUsed / riscGhz;
+  const cTime = cCyclesUsed / ciscGhz;
+  const rTotalTime = riscSim.totalCycles / riscGhz;
+  const cTotalTime = ciscSim.totalCycles / ciscGhz;
+
+  const rCpi = rDone > 0 ? (rCyclesUsed / rDone).toFixed(2) : "—";
+  const cCpi = cDone > 0 ? (cCyclesUsed / cDone).toFixed(2) : "—";
+
+  const verdictEl = $("verdict");
+  verdictEl.className = "metric";
+  if (cursor === 0) {
+    $("summary").textContent = "Ready";
+    $("speedup-sub").textContent = "Step or Run all to compare";
+  } else if (!finished) {
+    $("summary").textContent = "Simulating";
+    $("speedup-sub").textContent = `Elapsed: RISC ${rTime.toFixed(2)} ns · CISC ${cTime.toFixed(2)} ns`;
+  } else if (Math.abs(rTotalTime - cTotalTime) < 0.001) {
+    $("summary").textContent = "Tie (Equal Time)";
+    $("speedup-sub").textContent = `Both finished in ${rTotalTime.toFixed(2)} ns`;
+  } else if (rTotalTime < cTotalTime) {
+    const sp = (cTotalTime / rTotalTime).toFixed(2);
+    $("summary").textContent = `RISC Faster (${sp}×)`;
+    $("speedup-sub").textContent = `Saved ${(cTotalTime - rTotalTime).toFixed(2)} ns over CISC`;
+    verdictEl.classList.add("risc-win");
+  } else {
+    const sp = (rTotalTime / cTotalTime).toFixed(2);
+    $("summary").textContent = `CISC Faster (${sp}×)`;
+    $("speedup-sub").textContent = `Saved ${(rTotalTime - cTotalTime).toFixed(2)} ns over RISC`;
+    verdictEl.classList.add("cisc-win");
+  }
+
+  $("cycle-stat").textContent = `Cycle ${cursor} / ${maxCycles}`;
+  $("progress-sub").textContent = `${Math.round((cursor / maxCycles) * 100)}% · ${prog.title}`;
+
+  $("risc-stat").textContent = `${rTime.toFixed(2)} ns · CPI ${rCpi}`;
+  $("risc-sub").textContent = `${rDone}/${prog.risc.length} inst · ${riscSim.totalBytes} B · ${riscGhz.toFixed(1)} GHz`;
+
+  $("cisc-stat").textContent = `${cTime.toFixed(2)} ns · CPI ${cCpi}`;
+  $("cisc-sub").textContent = `${cDone}/${prog.cisc.length} inst · ${ciscSim.totalBytes} B · ${ciscGhz.toFixed(1)} GHz`;
+
+  // Render Cycle Strips
+  const rStrip = $("risc-strip");
+  rStrip.replaceChildren();
+  for (let t = 1; t <= maxCycles; t += 1) {
+    const tile = document.createElement("span");
+    const step = t <= riscSim.totalCycles ? riscSim.cycles[t - 1] : null;
+    let label = "—";
+    let cls = "tile";
+    if (!step) {
+      label = "DONE";
+      cls += " idle";
+    } else if (step.stalled) {
+      label = "STALL";
+      if (t <= cursor) cls += " stall";
+    } else if (step.completed.length) {
+      label = "WB";
+      if (t <= cursor) cls += " hit";
+    } else {
+      const topStage = ["MEM", "EX", "ID", "IF"].find(s => step.stages[s]);
+      label = topStage || "—";
+      if (t <= cursor) cls += " read";
+    }
+    if (t === cursor) cls += " last";
+    tile.className = cls;
+    tile.textContent = label;
+    tile.title = `Cycle ${t}: RISC ${label}`;
+    rStrip.append(tile);
+  }
+  $("risc-strip-note").textContent = rCyclesUsed === riscSim.totalCycles && cursor > 0
+    ? `Completed in ${riscSim.totalCycles} cycles (${riscSim.stallCount} stall${riscSim.stallCount === 1 ? "" : "s"})`
+    : `${rCyclesUsed} / ${riscSim.totalCycles} cycles`;
+
+  const cStrip = $("cisc-strip");
+  cStrip.replaceChildren();
+  for (let t = 1; t <= maxCycles; t += 1) {
+    const tile = document.createElement("span");
+    const step = t <= ciscSim.totalCycles ? ciscSim.cycles[t - 1] : null;
+    let label = step ? step.uop.split("(")[0] : "DONE";
+    let cls = "tile";
+    if (!step) {
+      cls += " idle";
+    } else if (step.completed.length) {
+      if (t <= cursor) cls += " hit";
+    } else if (t <= cursor) {
+      cls += " read";
+    }
+    if (t === cursor) cls += " last";
+    tile.className = cls;
+    tile.textContent = label;
+    tile.title = step ? `Cycle ${t}: ${step.inst.id} ${step.uop}` : `Cycle ${t}: CISC finished`;
+    cStrip.append(tile);
+  }
+  $("cisc-strip-note").textContent = cCyclesUsed === ciscSim.totalCycles && cursor > 0
+    ? `Completed in ${ciscSim.totalCycles} cycles`
+    : `${cCyclesUsed} / ${ciscSim.totalCycles} cycles`;
+
+  // Live description
+  if (cursor === 0) {
+    $("description").textContent = `Loaded ${prog.title} with A=${initMem.A}, B=${initMem.B}, C=${initMem.C}, D=${initMem.D}. Select Next cycle or Auto-play to begin.`;
+  } else {
+    const rText = rStep
+      ? (rStep.stalled
+        ? "RISC inserted a 1-cycle Load-Use pipeline stall bubble while waiting for memory data."
+        : "RISC active: " + ["IF", "ID", "EX", "MEM", "WB"].filter(s => rStep.stages[s]).map(s => `${s}(${rStep.stages[s].id})`).join(", ") + (rStep.completed.length ? ` — retired ${rStep.completed[0].asm}.` : "."))
+      : `RISC finished at cycle ${riscSim.totalCycles} (OUT = ${rLastState.mem.OUT}).`;
+    const cText = cStep
+      ? `CISC executing ${cStep.inst.id} (${cStep.inst.asm}) micro-op ${cStep.uop}` + (cStep.completed.length ? " — instruction retired." : ".")
+      : `CISC finished at cycle ${ciscSim.totalCycles} (OUT = ${cLastState.mem.OUT}).`;
+    $("description").textContent = `Cycle ${cursor}: ${rText} ${cText}`;
+  }
+
+  // Diagram & Formula Bar
+  updateDiagram(rStep, cStep);
+  const rFinalCpi = (riscSim.totalCycles / prog.risc.length).toFixed(2);
+  const cFinalCpi = (ciscSim.totalCycles / prog.cisc.length).toFixed(2);
+  $("formula-info").textContent =
+    `RISC T = ${prog.risc.length} inst × ${rFinalCpi} CPI × ${(1 / riscGhz).toFixed(2)} ns = ${rTotalTime.toFixed(2)} ns  |  ` +
+    `CISC T = ${prog.cisc.length} inst × ${cFinalCpi} CPI × ${(1 / ciscGhz).toFixed(2)} ns = ${cTotalTime.toFixed(2)} ns`;
+
+  // Bars
+  renderBars();
+
+  // Assembly comparison table
+  const maxRows = Math.max(prog.risc.length, prog.cisc.length);
+  const rActiveIds = new Set(rStep ? Object.values(rStep.stages).filter(Boolean).map(i => i.id) : []);
+  const rDoneIds = new Set(riscSim.cycles.slice(0, rCyclesUsed).flatMap(c => c.completed.map(i => i.id)));
+  const cActiveId = cStep ? cStep.inst.id : null;
+  const cDoneIds = new Set(ciscSim.cycles.slice(0, cCyclesUsed).flatMap(c => c.completed.map(i => i.id)));
+
+  const codeRows = [];
+  for (let i = 0; i < maxRows; i += 1) {
+    const ri = prog.risc[i];
+    const ci = prog.cisc[i];
+    const chosenCols = [];
+    if (ri && rActiveIds.has(ri.id)) chosenCols.push(0, 1);
+    if (ci && ci.id === cActiveId) chosenCols.push(2, 3);
+    const rStatus = !ri ? "" : (rDoneIds.has(ri.id) ? " ✓" : "");
+    const cStatus = !ci ? "" : (cDoneIds.has(ci.id) ? " ✓" : "");
+    codeRows.push({
+      values: [
+        ri ? ri.id : "—",
+        ri ? ri.asm + rStatus : "—",
+        ci ? ci.id : "—",
+        ci ? ci.asm + cStatus : "—"
+      ],
+      rowStyle: "",
+      chosenCols,
+      monoCols: [0, 1, 2, 3]
+    });
+  }
+  fillTable($("code-table"), ["#", "RISC Instruction (4 B)", "#", "CISC Instruction (5–6 B)"], codeRows);
+
+  // Registers & Memory views
+  const curRRegs = rLastState ? rLastState.regs : { R1: 0, R2: 0, R3: 0, R4: 0 };
+  const curRMem = rLastState ? rLastState.mem : { ...initMem, OUT: 0 };
+  const rChanged = new Set(rStep ? rStep.changedKeys : []);
+  renderKV("risc-mem-view", [
+    ["R1", curRRegs.R1], ["R2", curRRegs.R2], ["R3", curRRegs.R3], ["R4", curRRegs.R4],
+    ["[OUT]", curRMem.OUT]
+  ], rChanged);
+
+  const curCMem = cLastState ? cLastState.mem : { ...initMem, OUT: 0 };
+  const cChanged = new Set(cStep ? cStep.changedKeys : []);
+  const cEntries = Object.entries(curCMem).map(([k, v]) => ["[" + k + "]", v]);
+  renderKV("cisc-mem-view", cEntries, cChanged);
+
+  // Metric breakdown table
+  const rMips = ((prog.risc.length / (rTotalTime * 1e-9)) / 1e6).toFixed(0);
+  const cMips = ((prog.cisc.length / (cTotalTime * 1e-9)) / 1e6).toFixed(0);
+  fillTable($("metrics-table"), ["Metric", "RISC", "CISC"], [
+    { values: ["Instruction Count (IC)", prog.risc.length, prog.cisc.length], monoCols: [1, 2] },
+    { values: ["Total Clock Cycles", riscSim.totalCycles, ciscSim.totalCycles], monoCols: [1, 2] },
+    { values: ["Effective CPI", rFinalCpi, cFinalCpi], monoCols: [1, 2] },
+    { values: ["Clock Frequency", riscGhz.toFixed(1) + " GHz", ciscGhz.toFixed(1) + " GHz"], monoCols: [1, 2] },
+    { values: ["Execution Time", rTotalTime.toFixed(2) + " ns", cTotalTime.toFixed(2) + " ns"], rowStyle: "active", monoCols: [1, 2] },
+    { values: ["Code Size", riscSim.totalBytes + " bytes", ciscSim.totalBytes + " bytes"], monoCols: [1, 2] },
+    { values: ["Data Memory Accesses", riscSim.totalMemAccess, ciscSim.totalMemAccess], monoCols: [1, 2] },
+    { values: ["Pipeline Stall Cycles", riscSim.stallCount, "N/A (Microcoded)"], monoCols: [1, 2] },
+    { values: ["Throughput (MIPS)", rMips + " MIPS", cMips + " MIPS"], monoCols: [1, 2] }
+  ]);
+
+  // Execution trace table
+  const traceRows = [];
+  for (let t = 1; t <= cursor; t += 1) {
+    const rs = t <= riscSim.totalCycles ? riscSim.cycles[t - 1] : null;
+    const cs = t <= ciscSim.totalCycles ? ciscSim.cycles[t - 1] : null;
+    const rStageStr = !rs
+      ? "Finished"
+      : (rs.stalled
+        ? "STALL (Load-Use) · " + ["IF", "ID", "MEM", "WB"].filter(s => rs.stages[s]).map(s => `${s}:${rs.stages[s].id}`).join(" ")
+        : ["IF", "ID", "EX", "MEM", "WB"].filter(s => rs.stages[s]).map(s => `${s}:${rs.stages[s].id}`).join(" "));
+    const cStageStr = !cs ? "Finished" : `${cs.inst.id} · ${cs.uop}`;
+    const retired = [
+      ...(rs && rs.completed.length ? [rs.completed[0].id] : []),
+      ...(cs && cs.completed.length ? [cs.completed[0].id] : [])
+    ];
+    traceRows.push({
+      values: [t, rStageStr, cStageStr, retired.length ? retired.join(", ") : "—"],
+      rowStyle: retired.length ? "match" : "",
+      monoCols: [0, 1, 2, 3]
+    });
+  }
+  fillTable($("trace"), ["Cycle", "RISC Pipeline Stages", "CISC Micro-Op", "Retired"], traceRows);
+  $("trace-wrap").scrollTop = $("trace-wrap").scrollHeight;
+}
+
+$("controls").addEventListener("submit", event => {
+  event.preventDefault();
+  prepare();
+});
+
+for (const id of ["valA", "valB", "valC", "valD", "riscGhz", "ciscGhz", "examples", "riscMode"]) {
+  $(id).addEventListener("change", () => prepare());
+}
+
+$("prev").addEventListener("click", () => move(cursor - 1));
+$("step").addEventListener("click", () => move(cursor + 1));
+$("run").addEventListener("click", () => move(model.maxCycles));
+$("reset").addEventListener("click", () => move(0));
+$("auto").addEventListener("click", () => {
+  if (timer !== null) {
+    stop();
+  } else if (model) {
+    timer = setInterval(() => {
+      cursor += 1;
+      if (cursor >= model.maxCycles) stop();
+      render();
+    }, 550);
+  }
+  render();
+});
+
+$("preset-equal").addEventListener("click", () => {
+  $("riscGhz").value = "2.0";
+  $("ciscGhz").value = "2.0";
+  $("riscMode").value = "pipelined";
+  prepare();
+});
+$("preset-highclock").addEventListener("click", () => {
+  $("riscGhz").value = "3.0";
+  $("ciscGhz").value = "2.0";
+  $("riscMode").value = "pipelined";
+  prepare();
+});
+$("preset-nopipe").addEventListener("click", () => {
+  $("riscGhz").value = "2.0";
+  $("ciscGhz").value = "2.0";
+  $("riscMode").value = "nonpipelined";
+  prepare();
+});
+
+$("tab-code").addEventListener("click", () => {
+  activeTab = "code";
+  $("tab-code").classList.add("active");
+  $("tab-metrics").classList.remove("active");
+  $("panel-code").hidden = false;
+  $("panel-metrics").hidden = true;
+});
+$("tab-metrics").addEventListener("click", () => {
+  activeTab = "metrics";
+  $("tab-metrics").classList.add("active");
+  $("tab-code").classList.remove("active");
+  $("panel-metrics").hidden = false;
+  $("panel-code").hidden = true;
+});
+
+prepare();
+</script>
+</body>
+</html>
